@@ -172,7 +172,13 @@
 
   <script>
     window.addEventListener("DOMContentLoaded", function () {
-      var mem = { lang: "ar", sec: 0, workouts: [], weights: [] };
+      var mem = {
+        lang: "ar",
+        baseSec: 0,
+        startTimestamp: null,
+        workouts: [],
+        weights: []
+      };
       var timer = null;
 
       function safeGet(k) {
@@ -183,13 +189,16 @@
         try { window.localStorage.setItem(k, v); } catch (e) {}
       }
 
-      var rawSaved = safeGet("kgym_workouts_weights_v2");
+      var rawSaved = safeGet("kgym_workouts_weights_v3");
       if (rawSaved) {
         try {
           var parsed = JSON.parse(rawSaved);
           if (parsed && typeof parsed === "object") {
             if (parsed.lang === "fr" || parsed.lang === "ar") mem.lang = parsed.lang;
-            if (typeof parsed.sec === "number" && !isNaN(parsed.sec)) mem.sec = parsed.sec;
+            if (typeof parsed.baseSec === "number" && !isNaN(parsed.baseSec)) mem.baseSec = parsed.baseSec;
+            if (typeof parsed.startTimestamp === "number" && !isNaN(parsed.startTimestamp)) {
+              mem.startTimestamp = parsed.startTimestamp;
+            }
             if (Array.isArray(parsed.workouts)) mem.workouts = parsed.workouts;
             if (Array.isArray(parsed.weights)) mem.weights = parsed.weights;
           }
@@ -197,7 +206,16 @@
       }
 
       function persist() {
-        safeSet("kgym_workouts_weights_v2", JSON.stringify(mem));
+        safeSet("kgym_workouts_weights_v3", JSON.stringify(mem));
+      }
+
+      function getElapsedSec() {
+        var total = Math.max(0, Math.floor(Number(mem.baseSec) || 0));
+        if (mem.startTimestamp) {
+          var diff = Math.floor((Date.now() - mem.startTimestamp) / 1000);
+          if (diff > 0) total += diff;
+        }
+        return total;
       }
 
       function pad2(n) {
@@ -215,7 +233,21 @@
 
       function drawTimer() {
         var el = document.getElementById("timerVal");
-        if (el) el.textContent = fmt(mem.sec);
+        if (el) el.textContent = fmt(getElapsedSec());
+      }
+
+      function startLoop() {
+        if (timer !== null) return;
+        timer = window.setInterval(function () {
+          drawTimer();
+        }, 500);
+      }
+
+      function stopLoop() {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
       }
 
       function drawWorkouts() {
@@ -289,30 +321,36 @@
       });
 
       document.getElementById("startBtn").addEventListener("click", function () {
-        if (timer !== null) return;
-        timer = window.setInterval(function () {
-          mem.sec += 1;
-          drawTimer();
-          persist();
-        }, 1000);
+        if (mem.startTimestamp !== null) {
+          startLoop();
+          return;
+        }
+        mem.startTimestamp = Date.now();
+        persist();
+        drawTimer();
+        startLoop();
       });
 
       document.getElementById("stopBtn").addEventListener("click", function () {
-        if (timer !== null) {
-          window.clearInterval(timer);
-          timer = null;
-        }
+        mem.baseSec = getElapsedSec();
+        mem.startTimestamp = null;
+        stopLoop();
         persist();
+        drawTimer();
       });
 
       document.getElementById("resetBtn").addEventListener("click", function () {
-        if (timer !== null) {
-          window.clearInterval(timer);
-          timer = null;
-        }
-        mem.sec = 0;
-        drawTimer();
+        stopLoop();
+        mem.baseSec = 0;
+        mem.startTimestamp = null;
         persist();
+        drawTimer();
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+          drawTimer();
+        }
       });
 
       document.getElementById("addExBtn").addEventListener("click", function () {
@@ -386,6 +424,9 @@
       drawWorkouts();
       drawWeights();
       setLang(mem.lang);
+      if (mem.startTimestamp !== null) {
+        startLoop();
+      }
     });
   </script>
 </body>
