@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymTracker" />
+  <title>GymTracker - متابعة التمارين والأوزان</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --card-2: #2c2c2e;
+      --text: #ffffff;
+      --muted: #8e8e93;
+      --accent: #0a84ff;
+      --green: #30d158;
+      --red: #ff453a;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(18, 18, 20, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 54px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      background: transparent;
+      color: var(--accent);
+      border: none;
+      font-size: 1.6rem;
+      padding: 2px 8px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .text-btn {
+      background: transparent;
+      color: var(--accent);
+      border: none;
+      font-size: 1rem;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .section-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 18px 8px 8px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .session-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .session-clock {
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .session-clock.running {
+      color: var(--green);
+    }
+
+    .btn-sm {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-start {
+      background: var(--green);
+      color: #000000;
+    }
+
+    .btn-pause {
+      background: rgba(255, 214, 10, 0.2);
+      color: #ffd60a;
+    }
+
+    .btn-reset {
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    .list-group {
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .list-row:last-child { border-bottom: none; }
+
+    .thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: rgba(142, 142, 147, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 1.3rem;
+      color: var(--muted);
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-title {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 3px;
+    }
+
+    .row-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .row-meta {
+      font-size: 0.82rem;
+      color: #d1d1d6;
+      margin-top: 2px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 16px;
+      font-size: 0.95rem;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .h-stack {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-danger {
+      background: rgba(255, 69, 58, 0.16);
+      color: var(--red);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--accent);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .big-calories {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .big-calories .num {
+      font-size: 2.8rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .big-calories .lbl {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+
+    .stepper-controls {
+      display: flex;
+      background: var(--card-2);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .stepper-controls button {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      width: 40px;
+      height: 32px;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .stepper-controls button:first-child {
+      border-left: 1px solid var(--border);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--card-2);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 7px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: #636366;
+      font-weight: 600;
+    }
+
+    .detail-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #111;
+      margin-bottom: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 680px;
+      border-radius: 20px 20px 0 0;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .tabbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(28, 28, 30, 0.95);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active { color: var(--accent); }
+    .tab-icon { font-size: 1.25rem; }
+
+    .delta-pos { color: var(--green); }
+    .delta-neg { color: var(--red); }
+
+    .svg-chart {
+      width: 100%;
+      height: 170px;
+      display: block;
+    }
+
+    .chart-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(48, 209, 88, 0.15);
+      color: var(--green);
+      margin-top: 6px;
+    }
+
+    .status-pill.warn {
+      background: rgba(255, 69, 58, 0.16);
+      color: var(--red);
+    }
+
+    #debugErrorBanner {
+      display: none;
+      background: rgba(255, 69, 58, 0.18);
+      border: 1px solid var(--red);
+      color: #ffd4d1;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="headerLeft"></div>
+    <h1 id="headerTitle">التمارين</h1>
+    <div id="headerRight"></div>
+  </header>
+
+  <main>
+    <div id="debugErrorBanner"></div>
+
+    <section id="view-exercises" class="view active">
+      <div class="card">
+        <div class="session-bar">
+          <div>
+            <div class="session-label" id="sessionStatusText">تايمر الحصة التدريبية (متوقف)</div>
+            <div id="sessionClock" class="session-clock">00:00:00</div>
+          </div>
+          <div class="h-stack">
+            <button id="sessionToggleBtn" type="button" class="btn-sm btn-start">بدء الحصة</button>
+            <button id="sessionResetBtn" type="button" class="btn-sm btn-reset">تصفير</button>
+          </div>
+        </div>
+      </div>
+      <div id="exercisesContainer"></div>
+    </section>
+
+    <section id="view-detail" class="view">
+      <div id="detailContainer"></div>
+    </section>
+
+    <section id="view-weight" class="view">
+      <div class="section-title">أدخل وزنك اليوم</div>
+      <div class="card">
+        <div class="h-stack">
+          <input id="weightInput" type="text" inputmode="decimal" placeholder="الوزن (كغ)" />
+          <button id="addWeightBtn" type="button" class="btn-primary">حفظ</button>
+        </div>
+      </div>
+
+      <div id="caloriesSection"></div>
+      <div id="weightChartSection"></div>
+      <div id="weightHistorySection"></div>
+    </section>
+
+    <section id="view-profile" class="view">
+      <div class="section-title">بيانات الحساب</div>
+      <div class="card">
+        <div style="margin-bottom: 12px;">
+          <div class="row-sub" style="margin-bottom: 6px;">الجنس</div>
+          <div class="segmented">
+            <button id="segMale" type="button">ذكر</button>
+            <button id="segFemale" type="button">أنثى</button>
+          </div>
+        </div>
+        <div class="stepper-row" style="border-top: 1px solid var(--border);">
+          <span>العمر: <strong id="profAgeVal">25</strong></span>
+          <div class="stepper-controls">
+            <button id="agePlusBtn" type="button">+</button>
+            <button id="ageMinusBtn" type="button">−</button>
+          </div>
+        </div>
+        <div class="stepper-row" style="border-top: 1px solid var(--border);">
+          <span>الطول: <strong id="profHeightVal">175</strong> سم</span>
+          <div class="stepper-controls">
+            <button id="heightPlusBtn" type="button">+</button>
+            <button id="heightMinusBtn" type="button">−</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">النشاط والهدف</div>
+      <div class="card">
+        <div style="margin-bottom: 12px;">
+          <div class="row-sub" style="margin-bottom: 6px;">مستوى النشاط</div>
+          <select id="profActivity">
+            <option value="1.2">خامل (بدون تمرين)</option>
+            <option value="1.375">خفيف (1-3 أيام)</option>
+            <option value="1.55">متوسط (3-5 أيام)</option>
+            <option value="1.725">عالٍ (6-7 أيام)</option>
+            <option value="1.9">شديد جداً</option>
+          </select>
+        </div>
+        <div>
+          <div class="row-sub" style="margin-bottom: 6px;">الهدف</div>
+          <select id="profGoal">
+            <option value="-500">تنشيف (-500)</option>
+            <option value="0">ثبات</option>
+            <option value="300">زيادة (+300)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="bmrCard"></div>
+      <div class="row-sub" style="padding: 0 8px;">
+        تُحسب السعرات بمعادلة Mifflin-St Jeor اعتماداً على آخر وزن مدخل.
+      </div>
+      <div id="storageStatusBox" style="padding: 0 8px;"></div>
+
+      <div class="section-title">النسخ الاحتياطي للبيانات</div>
+      <div class="card">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button id="exportBtn" type="button" class="btn-primary">تصدير نسخة احتياطية (JSON)</button>
+          <label class="btn-secondary" style="display:block; text-align:center;">
+            استيراد نسخة احتياطية (JSON)
+            <input id="importInput" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="addModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <button id="cancelAddBtn" type="button" class="text-btn">إلغاء</button>
+        <h2>تمرين جديد</h2>
+        <button id="saveNewExBtn" type="button" class="text-btn" style="font-weight:700;">حفظ</button>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <input id="newExName" type="text" placeholder="اسم التمرين (مثل: ضغط صدر)" />
+      </div>
+      <div style="margin-bottom: 14px;">
+        <input id="newExEquip" type="text" placeholder="الجهاز / العدة (مثل: بار، دمبل، جهاز كابل)" />
+      </div>
+      <div class="section-title" style="margin: 8px 0;">صورة التمرين (اختياري)</div>
+      <img id="newExPreview" class="detail-img" style="display:none;" alt="preview" />
+      <label class="btn-secondary" style="display:block; text-align:center;">
+        <span id="newExImgLabel">اختيار صورة</span>
+        <input id="newExPhoto" type="file" accept="image/*" style="display:none;" />
+      </label>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" id="tab-exercises" type="button" data-tab="exercises">
+      <span class="tab-icon">🏋️</span>
+      <span>التمارين</span>
+    </button>
+    <button class="tab-btn" id="tab-weight" type="button" data-tab="weight">
+      <span class="tab-icon">⚖️</span>
+      <span>الوزن والسعرات</span>
+    </button>
+    <button class="tab-btn" id="tab-profile" type="button" data-tab="profile">
+      <span class="tab-icon">👤</span>
+      <span>بياناتي</span>
+    </button>
+  </nav>
+
+  <script>
+    window.addEventListener("error", function (ev) {
+      var banner = document.getElementById("debugErrorBanner");
+      if (banner) {
+        banner.style.display = "block";
+        banner.textContent = "خطأ في الصفحة: " + (ev.message || "غير معروف");
+      }
+    });
+
+    const STORAGE_KEY = "gymtracker_ios_pwa_v1";
+    const NAME_PREFIX = "GYMTRACKER_STATE:";
+
+    let localStorageWorks = true;
+    let state = loadState();
+    let currentTab = "exercises";
+    let selectedExerciseId = null;
+    let pendingNewImage = null;
+    let sessionInterval = null;
+
+    function defaultSession() {
+      return {
+        accumulatedMs: 0,
+        startedAtMs: null
+      };
+    }
+
+    function defaultState() {
+      return {
+        exercises: [],
+        weights: [],
+        profile: {
+          age: 25,
+          heightCm: 175,
+          isMale: true,
+          activity: 1.55,
+          goal: 0,
+          manualCalories: null
+        },
+        session: defaultSession()
+      };
+    }
+
+    function parseSnapshot(raw) {
+      if (!raw) return null;
+      const snap = JSON.parse(raw);
+      if (!snap || typeof snap !== "object") return null;
+      return {
+        exercises: Array.isArray(snap.exercises) ? snap.exercises : [],
+        weights: Array.isArray(snap.weights) ? snap.weights : [],
+        profile: { ...defaultState().profile, ...(snap.profile || {}) },
+        session: { ...defaultSession(), ...(snap.session || {}) }
+      };
+    }
+
+    function loadState() {
+      let fromLocal = null;
+      let fromName = null;
+
+      try {
+        const rawLocal = window.localStorage.getItem(STORAGE_KEY);
+        fromLocal = parseSnapshot(rawLocal);
+      } catch (e) {
+        localStorageWorks = false;
+      }
+
+      try {
+        if (typeof window.name === "string" && window.name.startsWith(NAME_PREFIX)) {
+          fromName = parseSnapshot(window.name.slice(NAME_PREFIX.length));
+        }
+      } catch (e) {}
+
+      if (fromLocal) {
+        const localCount = (fromLocal.exercises?.length || 0) + (fromLocal.weights?.length || 0);
+        const nameCount = (fromName?.exercises?.length || 0) + (fromName?.weights?.length || 0);
+        if (localCount === 0 && nameCount > 0 && fromName) {
+          return fromName;
+        }
+        return fromLocal;
+      }
+
+      if (fromName) return fromName;
+      return defaultState();
+    }
+
+    function saveState() {
+      const serialized = JSON.stringify(state);
+      let savedLocal = false;
+
+      try {
+        window.localStorage.setItem(STORAGE_KEY, serialized);
+        const verify = window.localStorage.getItem(STORAGE_KEY);
+        savedLocal = Boolean(verify && verify.length > 0);
+        localStorageWorks = savedLocal;
+      } catch (e) {
+        localStorageWorks = false;
+      }
+
+      try {
+        window.name = NAME_PREFIX + serialized;
+      } catch (e) {}
+
+      try {
+        renderStorageStatus();
+      } catch (e) {}
+    }
+
+    function getSessionElapsedMs() {
+      const s = state.session || defaultSession();
+      const base = Number(s.accumulatedMs) || 0;
+      if (s.startedAtMs != null) {
+        return base + Math.max(0, Date.now() - Number(s.startedAtMs));
+      }
+      return base;
+    }
+
+    function formatDurationHMS(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function updateSessionUI() {
+      const clockEl = document.getElementById("sessionClock");
+      const statusEl = document.getElementById("sessionStatusText");
+      const btnEl = document.getElementById("sessionToggleBtn");
+      if (!clockEl || !statusEl || !btnEl) return;
+
+      const isRunning = Boolean(state.session && state.session.startedAtMs != null);
+      clockEl.textContent = formatDurationHMS(getSessionElapsedMs());
+      clockEl.classList.toggle("running", isRunning);
+
+      if (isRunning) {
+        statusEl.textContent = "تايمر الحصة التدريبية (جاري الآن)";
+        btnEl.textContent = "إيقاف مؤقت";
+        btnEl.className = "btn-sm btn-pause";
+      } else {
+        statusEl.textContent = "تايمر الحصة التدريبية (متوقف)";
+        btnEl.textContent = getSessionElapsedMs() > 0 ? "استئناف" : "بدء الحصة";
+        btnEl.className = "btn-sm btn-start";
+      }
+    }
+
+    function syncSessionLoop() {
+      if (sessionInterval) {
+        clearInterval(sessionInterval);
+        sessionInterval = null;
+      }
+      if (state.session && state.session.startedAtMs != null) {
+        sessionInterval = setInterval(updateSessionUI, 500);
+      }
+    }
+
+    function toggleSessionTimer() {
+      if (!state.session) state.session = defaultSession();
+      if (state.session.startedAtMs != null) {
+        state.session.accumulatedMs = getSessionElapsedMs();
+        state.session.startedAtMs = null;
+      } else {
+        state.session.startedAtMs = Date.now();
+      }
+      saveState();
+      syncSessionLoop();
+      updateSessionUI();
+    }
+
+    function resetSessionTimer() {
+      state.session = defaultSession();
+      saveState();
+      syncSessionLoop();
+      updateSessionUI();
+    }
+
+    function renderStorageStatus() {
+      const box = document.getElementById("storageStatusBox");
+      if (!box) return;
+      const totalItems = state.exercises.length + state.weights.length;
+      if (localStorageWorks) {
+        box.innerHTML = `<div class="status-pill">الحفظ المحلي نشط (${state.exercises.length} تمارين · ${state.weights.length} أوزان · ${totalItems} سجل)</div>`;
+      } else {
+        box.innerHTML = `<div class="status-pill warn">تحذير: التخزين المحلي متوقف في هذا الوضع، صدّر نسخة JSON بعد كل تعديل</div>`;
+      }
+    }
+
+    function uuid() {
+      return String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function parseNumber(text) {
+      const n = parseFloat(String(text || "").replace(",", ".").trim());
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function isToday(iso) {
+      const d = new Date(iso);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear() &&
+             d.getMonth() === now.getMonth() &&
+             d.getDate() === now.getDate();
+    }
+
+    function fmtDate(iso) {
+      try {
+        return new Date(iso).toLocaleDateString("ar-DZ", { day: "numeric", month: "short" });
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function fmtDateFull(iso) {
+      try {
+        return new Date(iso).toLocaleDateString("ar-DZ", { year: "numeric", month: "long", day: "numeric" });
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function maxWeightOf(session) {
+      if (!session.sets || session.sets.length === 0) return 0;
+      return Math.max(...session.sets.map(s => s.weight));
+    }
+
+    function buildSvgChart(points, strokeColor) {
+      if (!points || points.length === 0) return "";
+      const w = 600;
+      const h = 160;
+      const padX = 24;
+      const padY = 20;
+
+      const values = points.map(p => p.value);
+      let minV = Math.min(...values);
+      let maxV = Math.max(...values);
+      if (minV === maxV) {
+        minV -= 5;
+        maxV += 5;
+      }
+
+      const coords = points.map((p, idx) => {
+        const x = points.length === 1
+          ? w / 2
+          : padX + (idx / (points.length - 1)) * (w - padX * 2);
+        const norm = (p.value - minV) / (maxV - minV);
+        const y = h - padY - norm * (h - padY * 2);
+        return { x, y, label: p.label, value: p.value };
+      });
+
+      const polyPoints = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const circles = coords.map(c =>
+        `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${strokeColor}" />
+         <text x="${c.x.toFixed(1)}" y="${(c.y - 9).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="12">${c.value}</text>`
+      ).join("");
+
+      const firstLbl = coords[0].label;
+      const lastLbl = coords[coords.length - 1].label;
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="svg-chart">
+          <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+          <polyline fill="none" stroke="${strokeColor}" stroke-width="3" points="${polyPoints}" />
+          ${circles}
+        </svg>
+        <div class="chart-labels">
+          <span>${firstLbl}</span>
+          <span>${lastLbl}</span>
+        </div>
+      `;
+    }
+
+    function resizeImageToDataUrl(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSide = 600;
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function latestWeight() {
+      if (state.weights.length === 0) return null;
+      const sorted = [...state.weights].sort((a, b) => new Date(a.date) - new Date(b.date));
+      return sorted[sorted.length - 1].kg;
+    }
+
+    function calcBMR() {
+      const w = latestWeight();
+      if (w == null) return null;
+      const base = 10 * w + 6.25 * state.profile.heightCm - 5 * state.profile.age;
+      return base + (state.profile.isMale ? 5 : -161);
+    }
+
+    function calcRecommendedCalories() {
+      const bmr = calcBMR();
+      if (bmr == null) return null;
+      return Math.round(bmr * state.profile.activity) + state.profile.goal;
+    }
+
+    function calcTargetCalories() {
+      return state.profile.manualCalories != null ? state.profile.manualCalories : calcRecommendedCalories();
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const targetView = document.getElementById(sectionId);
+      if (targetView) targetView.classList.add("active");
+    }
+
+    function setActiveTabButton(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      const btn = document.getElementById("tab-" + tab);
+      if (btn) btn.classList.add("active");
+    }
+
+    function openTab(tab) {
+      currentTab = tab;
+      selectedExerciseId = null;
+
+      showSection("view-" + tab);
+      setActiveTabButton(tab);
+
+      const hLeft = document.getElementById("headerLeft");
+      const hTitle = document.getElementById("headerTitle");
+      const hRight = document.getElementById("headerRight");
+      if (hLeft) hLeft.innerHTML = "";
+      if (hRight) hRight.innerHTML = "";
+
+      try {
+        if (tab === "exercises") {
+          if (hTitle) hTitle.textContent = "التمارين";
+          if (hRight) {
+            hRight.innerHTML = `<button id="openAddModalBtn" type="button" class="icon-btn">+</button>`;
+            const addBtn = document.getElementById("openAddModalBtn");
+            if (addBtn) addBtn.addEventListener("click", openAddModal);
+          }
+          renderExercises();
+          updateSessionUI();
+        } else if (tab === "weight") {
+          if (hTitle) hTitle.textContent = "الوزن والسعرات";
+          renderWeight();
+        } else if (tab === "profile") {
+          if (hTitle) hTitle.textContent = "بياناتي";
+          renderProfile();
+        }
+      } catch (e) {}
+
+      try {
+        saveState();
+      } catch (e) {}
+    }
+
+    function renderExercises() {
+      const container = document.getElementById("exercisesContainer");
+      if (!container) return;
+      if (state.exercises.length === 0) {
+        container.innerHTML = `<div class="empty">أضف أول تمرين بزر +</div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="list-group">` + state.exercises.map(ex => {
+        const last = ex.sessions && ex.sessions.length ? ex.sessions[ex.sessions.length - 1] : null;
+        const lastText = last ? `<div class="row-meta">آخر حصة: ${maxWeightOf(last).toFixed(1)} كغ</div>` : "";
+        const thumb = ex.imageData
+          ? `<img src="${ex.imageData}" alt="${ex.name}" />`
+          : `🏋️`;
+        return `
+          <div class="list-row" data-ex-id="${ex.id}">
+            <div class="thumb">${thumb}</div>
+            <div class="row-info">
+              <div class="row-title">${ex.name}</div>
+              <div class="row-sub">${ex.equipment || ""}</div>
+              ${lastText}
+            </div>
+            <button type="button" class="btn-danger" data-del-ex="${ex.id}">حذف</button>
+          </div>
+        `;
+      }).join("") + `</div>`;
+
+      container.querySelectorAll(".list-row[data-ex-id]").forEach(row => {
+        row.addEventListener("click", function () {
+          openExerciseDetail(this.getAttribute("data-ex-id"));
+        });
+      });
+
+      container.querySelectorAll("button[data-del-ex]").forEach(btn => {
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          deleteExercise(this.getAttribute("data-del-ex"));
+        });
+      });
+    }
+
+    function openAddModal() {
+      pendingNewImage = null;
+      document.getElementById("newExName").value = "";
+      document.getElementById("newExEquip").value = "";
+      document.getElementById("newExPreview").style.display = "none";
+      document.getElementById("newExImgLabel").textContent = "اختيار صورة";
+      document.getElementById("addModal").classList.add("open");
+    }
+
+    function closeAddModal() {
+      document.getElementById("addModal").classList.remove("open");
+    }
+
+    async function handleNewExPhoto(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      pendingNewImage = await resizeImageToDataUrl(file);
+      const preview = document.getElementById("newExPreview");
+      preview.src = pendingNewImage;
+      preview.style.display = "block";
+      document.getElementById("newExImgLabel").textContent = "تغيير الصورة";
+    }
+
+    function saveNewExercise() {
+      const name = document.getElementById("newExName").value.trim();
+      const equipment = document.getElementById("newExEquip").value.trim();
+      if (!name) return alert("يرجى إدخال اسم التمرين أولاً.");
+      state.exercises.push({
+        id: uuid(),
+        name,
+        equipment,
+        sessions: [],
+        imageData: pendingNewImage
+      });
+      saveState();
+      closeAddModal();
+      renderExercises();
+    }
+
+    function deleteExercise(id) {
+      state.exercises = state.exercises.filter(e => e.id !== id);
+      saveState();
+      renderExercises();
+    }
+
+    function openExerciseDetail(id) {
+      selectedExerciseId = id;
+      const ex = state.exercises.find(e => e.id === id);
+      if (!ex) return;
+
+      showSection("view-detail");
+
+      const hLeft = document.getElementById("headerLeft");
+      const hTitle = document.getElementById("headerTitle");
+      const hRight = document.getElementById("headerRight");
+      if (hLeft) {
+        hLeft.innerHTML = `<button id="backToExercisesBtn" type="button" class="text-btn">‹ رجوع</button>`;
+        const backBtn = document.getElementById("backToExercisesBtn");
+        if (backBtn) backBtn.addEventListener("click", function () { openTab("exercises"); });
+      }
+      if (hTitle) hTitle.textContent = ex.name;
+      if (hRight) hRight.innerHTML = "";
+
+      renderExerciseDetail();
+    }
+
+    function renderExerciseDetail() {
+      const ex = state.exercises.find(e => e.id === selectedExerciseId);
+      if (!ex) return openTab("exercises");
+
+      const container = document.getElementById("detailContainer");
+      const imgHtml = ex.imageData ? `<img src="${ex.imageData}" class="detail-img" alt="${ex.name}" />` : "";
+
+      let chartSection = "";
+      if (ex.sessions.length >= 1) {
+        let deltaHtml = "";
+        if (ex.sessions.length > 1) {
+          const d = maxWeightOf(ex.sessions[ex.sessions.length - 1]) - maxWeightOf(ex.sessions[0]);
+          const cls = d >= 0 ? "delta-pos" : "delta-neg";
+          deltaHtml = `<div class="${cls}" style="font-size:0.9rem; margin-top:8px;">التغير منذ البداية: ${d >= 0 ? "+" : ""}${d.toFixed(1)} كغ</div>`;
+        }
+        const pts = ex.sessions.map(s => ({ label: fmtDate(s.date), value: maxWeightOf(s) }));
+        chartSection = `
+          <div class="section-title">تطور أعلى وزن</div>
+          <div class="card">
+            ${buildSvgChart(pts, "#0a84ff")}
+            ${deltaHtml}
+          </div>
+        `;
+      }
+
+      const historyRows = [...ex.sessions].reverse().map(s => {
+        const setsText = s.sets.map(st => `${st.weight} كغ × ${st.reps}`).join(" | ");
+        return `
+          <div class="list-row" style="cursor:default;">
+            <div>
+              <div class="row-title" style="font-size:0.92rem;">${fmtDateFull(s.date)}</div>
+              <div class="row-sub">${setsText}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const historySection = ex.sessions.length
+        ? `<div class="section-title">السجل</div><div class="list-group">${historyRows}</div>`
+        : "";
+
+      container.innerHTML = `
+        <div class="card" style="text-align:center;">
+          ${imgHtml}
+          <div class="row-sub" style="margin-bottom:10px;">${ex.equipment || ""}</div>
+          <label class="btn-secondary" style="display:block;">
+            ${ex.imageData ? "تغيير الصورة" : "إضافة صورة"}
+            <input id="updateExPhotoInput" type="file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+
+        <div class="section-title">إضافة مجموعة اليوم</div>
+        <div class="card">
+          <div class="h-stack">
+            <input id="setWeight" type="text" inputmode="decimal" placeholder="الوزن (كغ)" />
+            <input id="setReps" type="number" inputmode="numeric" placeholder="التكرارات" />
+            <button id="addSetBtn" type="button" class="btn-primary">إضافة</button>
+          </div>
+        </div>
+
+        ${chartSection}
+        ${historySection}
+      `;
+
+      const photoInp = document.getElementById("updateExPhotoInput");
+      if (photoInp) photoInp.addEventListener("change", handleUpdateExPhoto);
+
+      const addSetBtn = document.getElementById("addSetBtn");
+      if (addSetBtn) addSetBtn.addEventListener("click", handleAddSet);
+    }
+
+    async function handleUpdateExPhoto(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const ex = state.exercises.find(e => e.id === selectedExerciseId);
+      if (!ex) return;
+      ex.imageData = await resizeImageToDataUrl(file);
+      saveState();
+      renderExerciseDetail();
+    }
+
+    function handleAddSet() {
+      const w = parseNumber(document.getElementById("setWeight").value);
+      const r = parseInt(document.getElementById("setReps").value, 10);
+      if (w == null || !Number.isFinite(r) || r <= 0) return alert("أدخل وزناً وتكرارات صحيحة.");
+
+      const ex = state.exercises.find(e => e.id === selectedExerciseId);
+      if (!ex) return;
+
+      const entry = { id: uuid(), weight: w, reps: r };
+      const last = ex.sessions[ex.sessions.length - 1];
+      if (last && isToday(last.date)) {
+        last.sets.push(entry);
+      } else {
+        ex.sessions.push({ id: uuid(), date: new Date().toISOString(), sets: [entry] });
+      }
+      saveState();
+      renderExerciseDetail();
+    }
+
+    function handleAddWeight() {
+      const w = parseNumber(document.getElementById("weightInput").value);
+      if (w == null || w <= 20 || w >= 400) return alert("أدخل وزناً بين 20 و 400 كغ.");
+      state.weights.push({ id: uuid(), date: new Date().toISOString(), kg: w });
+      document.getElementById("weightInput").value = "";
+      saveState();
+      renderWeight();
+    }
+
+    function deleteWeight(id) {
+      state.weights = state.weights.filter(w => w.id !== id);
+      saveState();
+      renderWeight();
+    }
+
+    function adjustCalories(delta) {
+      const base = calcTargetCalories() ?? 2000;
+      state.profile.manualCalories = Math.min(6000, Math.max(1000, base + delta));
+      saveState();
+      renderWeight();
+    }
+
+    function resetManualCalories() {
+      state.profile.manualCalories = null;
+      saveState();
+      renderWeight();
+    }
+
+    function renderWeight() {
+      const target = calcTargetCalories();
+      const rec = calcRecommendedCalories();
+      const calEl = document.getElementById("caloriesSection");
+
+      if (target != null) {
+        const recLine = state.profile.manualCalories != null && rec != null
+          ? `<div class="row-sub" style="margin-top:4px;">المقترح: ${rec}</div>` : "";
+        const resetBtn = state.profile.manualCalories != null
+          ? `<button id="resetCalBtn" type="button" class="text-btn" style="display:block; margin:8px auto 0;">العودة للقيمة المقترحة</button>` : "";
+        calEl.innerHTML = `
+          <div class="section-title">احتياجك اليومي من السعرات</div>
+          <div class="card">
+            <div class="big-calories">
+              <div class="num">${target}</div>
+              <div class="lbl">سعرة حرارية / يوم</div>
+              ${recLine}
+            </div>
+            <div class="stepper-row" style="border-top: 1px solid var(--border); margin-top: 8px;">
+              <span>تعديل (±50)</span>
+              <div class="stepper-controls">
+                <button id="calPlusBtn" type="button">+</button>
+                <button id="calMinusBtn" type="button">−</button>
+              </div>
+            </div>
+            ${resetBtn}
+          </div>
+        `;
+        const pBtn = document.getElementById("calPlusBtn");
+        const mBtn = document.getElementById("calMinusBtn");
+        const rBtn = document.getElementById("resetCalBtn");
+        if (pBtn) pBtn.addEventListener("click", function () { adjustCalories(50); });
+        if (mBtn) mBtn.addEventListener("click", function () { adjustCalories(-50); });
+        if (rBtn) rBtn.addEventListener("click", resetManualCalories);
+      } else {
+        calEl.innerHTML = "";
+      }
+
+      const sortedAsc = [...state.weights].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const chartEl = document.getElementById("weightChartSection");
+      const histEl = document.getElementById("weightHistorySection");
+
+      if (sortedAsc.length >= 1) {
+        const pts = sortedAsc.map(w => ({ label: fmtDate(w.date), value: w.kg }));
+        chartEl.innerHTML = `
+          <div class="section-title">تطور الوزن</div>
+          <div class="card">
+            ${buildSvgChart(pts, "#30d158")}
+          </div>
+        `;
+
+        const sortedDesc = [...sortedAsc].reverse();
+        histEl.innerHTML = `
+          <div class="section-title">السجل</div>
+          <div class="list-group">
+            ${sortedDesc.map(w => `
+              <div class="list-row" style="cursor:default;">
+                <span>${fmtDateFull(w.date)}</span>
+                <div class="h-stack">
+                  <strong>${w.kg.toFixed(1)} كغ</strong>
+                  <button type="button" class="btn-danger" data-del-w="${w.id}">حذف</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+        histEl.querySelectorAll("button[data-del-w]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            deleteWeight(this.getAttribute("data-del-w"));
+          });
+        });
+      } else {
+        chartEl.innerHTML = "";
+        histEl.innerHTML = "";
+      }
+    }
+
+    function setGender(isMale) {
+      state.profile.isMale = isMale;
+      saveState();
+      renderProfile();
+    }
+
+    function changeAge(d) {
+      state.profile.age = Math.min(90, Math.max(12, state.profile.age + d));
+      saveState();
+      renderProfile();
+    }
+
+    function changeHeight(d) {
+      state.profile.heightCm = Math.min(230, Math.max(120, state.profile.heightCm + d));
+      saveState();
+      renderProfile();
+    }
+
+    function updateProfileField(field, value) {
+      state.profile[field] = value;
+      saveState();
+      renderProfile();
+    }
+
+    function renderProfile() {
+      document.getElementById("segMale").classList.toggle("active", state.profile.isMale);
+      document.getElementById("segFemale").classList.toggle("active", !state.profile.isMale);
+      document.getElementById("profAgeVal").textContent = state.profile.age;
+      document.getElementById("profHeightVal").textContent = Math.round(state.profile.heightCm);
+      document.getElementById("profActivity").value = String(state.profile.activity);
+      document.getElementById("profGoal").value = String(state.profile.goal);
+
+      const bmr = calcBMR();
+      const bmrCard = document.getElementById("bmrCard");
+      if (bmr != null) {
+        bmrCard.innerHTML = `
+          <div class="card">
+            <div class="list-row" style="padding:4px 0; cursor:default;">
+              <span>معدل الحرق الأساسي</span>
+              <strong>${Math.trunc(bmr)} سعرة</strong>
+            </div>
+          </div>
+        `;
+      } else {
+        bmrCard.innerHTML = "";
+      }
+
+      renderStorageStatus();
+    }
+
+    function exportBackup() {
+      saveState();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "gymtracker.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const snap = parseSnapshot(e.target.result);
+          if (!snap) throw new Error("invalid");
+          state = snap;
+          saveState();
+          syncSessionLoop();
+          renderProfile();
+          renderExercises();
+          updateSessionUI();
+          alert("تم استيراد البيانات وحفظها بنجاح!");
+        } catch (err) {
+          alert("تعذر قراءة الملف. تأكد أنه ملف gymtracker.json صالح.");
+        } finally {
+          ev.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
+      btn.addEventListener("click", function () {
+        openTab(this.getAttribute("data-tab"));
+      });
+    });
+
+    document.getElementById("sessionToggleBtn").addEventListener("click", toggleSessionTimer);
+    document.getElementById("sessionResetBtn").addEventListener("click", resetSessionTimer);
+    document.getElementById("addWeightBtn").addEventListener("click", handleAddWeight);
+    document.getElementById("segMale").addEventListener("click", function () { setGender(true); });
+    document.getElementById("segFemale").addEventListener("click", function () { setGender(false); });
+    document.getElementById("agePlusBtn").addEventListener("click", function () { changeAge(1); });
+    document.getElementById("ageMinusBtn").addEventListener("click", function () { changeAge(-1); });
+    document.getElementById("heightPlusBtn").addEventListener("click", function () { changeHeight(1); });
+    document.getElementById("heightMinusBtn").addEventListener("click", function () { changeHeight(-1); });
+    document.getElementById("profActivity").addEventListener("change", function () {
+      updateProfileField("activity", parseFloat(this.value));
+    });
+    document.getElementById("profGoal").addEventListener("change", function () {
+      updateProfileField("goal", parseInt(this.value, 10));
+    });
+    document.getElementById("exportBtn").addEventListener("click", exportBackup);
+    document.getElementById("importInput").addEventListener("change", importBackup);
+    document.getElementById("cancelAddBtn").addEventListener("click", closeAddModal);
+    document.getElementById("saveNewExBtn").addEventListener("click", saveNewExercise);
+    document.getElementById("newExPhoto").addEventListener("change", handleNewExPhoto);
+
+    window.addEventListener("pagehide", saveState);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveState();
+      else updateSessionUI();
+    });
+
+    syncSessionLoop();
+    openTab("exercises");
+  </script>
+</body>
+</html>
