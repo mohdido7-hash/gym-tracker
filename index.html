@@ -52,6 +52,10 @@
       border-radius: 10px;
       padding: 10px 12px;
       font-weight: 800;
+      user-select: none;
+    }
+    button:active {
+      opacity: 0.85;
     }
     .lang-btn {
       background: #1e293b;
@@ -167,71 +171,97 @@
   </div>
 
   <script>
-    (function () {
+    window.addEventListener("DOMContentLoaded", function () {
       var mem = { lang: "ar", sec: 0, workouts: [], weights: [] };
       var timer = null;
 
-      try {
-        var saved = window.localStorage.getItem("kgym_workouts_weights_v1");
-        if (saved) {
-          var p = JSON.parse(saved);
-          if (p) {
-            if (p.lang) mem.lang = p.lang;
-            if (typeof p.sec === "number") mem.sec = p.sec;
-            if (Array.isArray(p.workouts)) mem.workouts = p.workouts;
-            if (Array.isArray(p.weights)) mem.weights = p.weights;
-          }
-        }
-      } catch (e) {}
+      function safeGet(k) {
+        try { return window.localStorage.getItem(k); } catch (e) { return null; }
+      }
 
-      function persist() {
+      function safeSet(k, v) {
+        try { window.localStorage.setItem(k, v); } catch (e) {}
+      }
+
+      var rawSaved = safeGet("kgym_workouts_weights_v2");
+      if (rawSaved) {
         try {
-          window.localStorage.setItem("kgym_workouts_weights_v1", JSON.stringify(mem));
+          var parsed = JSON.parse(rawSaved);
+          if (parsed && typeof parsed === "object") {
+            if (parsed.lang === "fr" || parsed.lang === "ar") mem.lang = parsed.lang;
+            if (typeof parsed.sec === "number" && !isNaN(parsed.sec)) mem.sec = parsed.sec;
+            if (Array.isArray(parsed.workouts)) mem.workouts = parsed.workouts;
+            if (Array.isArray(parsed.weights)) mem.weights = parsed.weights;
+          }
         } catch (e) {}
       }
 
+      function persist() {
+        safeSet("kgym_workouts_weights_v2", JSON.stringify(mem));
+      }
+
+      function pad2(n) {
+        n = Math.floor(Number(n) || 0);
+        return (n < 10 ? "0" : "") + n;
+      }
+
       function fmt(s) {
-        var h = String(Math.floor(s / 3600)).padStart(2, "0");
-        var m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-        var sec = String(s % 60).padStart(2, "0");
-        return h + ":" + m + ":" + sec;
+        s = Math.max(0, Math.floor(Number(s) || 0));
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        var sec = s % 60;
+        return pad2(h) + ":" + pad2(m) + ":" + pad2(sec);
       }
 
       function drawTimer() {
-        document.getElementById("timerVal").textContent = fmt(mem.sec);
+        var el = document.getElementById("timerVal");
+        if (el) el.textContent = fmt(mem.sec);
       }
 
       function drawWorkouts() {
         var el = document.getElementById("exList");
-        el.innerHTML = mem.workouts.map(function (w, idx) {
-          return '<div class="item"><span>' + w.name + ' — ' + (w.kg || "") + ' kg — ' + (w.reps || "") + '</span><button type="button" data-wi="' + idx + '" style="background:#e11d48;color:#fff;padding:5px 8px;">X</button></div>';
-        }).join("");
+        if (!el) return;
+        var out = "";
+        for (var i = 0; i < mem.workouts.length; i++) {
+          var w = mem.workouts[i];
+          var txt = (w.name || "") + (w.kg ? " — " + w.kg + " kg" : "") + (w.reps ? " — " + w.reps : "");
+          out += '<div class="item"><span>' + txt + '</span><button type="button" class="del-work" data-idx="' + i + '" style="background:#e11d48;color:#fff;padding:5px 8px;">X</button></div>';
+        }
+        el.innerHTML = out;
       }
 
       function drawWeights() {
         var el = document.getElementById("bwList");
-        el.innerHTML = mem.weights.map(function (item, idx) {
+        if (!el) return;
+        var out = "";
+        for (var i = 0; i < mem.weights.length; i++) {
+          var item = mem.weights[i];
           var diffText = "";
-          var prev = mem.weights[idx + 1];
+          var prev = mem.weights[i + 1];
           if (prev && item.kg !== "" && prev.kg !== "") {
-            var diff = Number((Number(item.kg) - Number(prev.kg)).toFixed(1));
+            var diff = Math.round((Number(item.kg) - Number(prev.kg)) * 10) / 10;
             if (diff > 0) diffText = " (+" + diff + " kg)";
             else if (diff < 0) diffText = " (" + diff + " kg)";
             else diffText = " (0 kg)";
           }
-          return '<div class="item"><span>' + item.kg + ' kg' + diffText + ' — ' + (item.date || "") + '</span><button type="button" data-bi="' + idx + '" style="background:#e11d48;color:#fff;padding:5px 8px;">X</button></div>';
-        }).join("");
+          var txt = (item.kg || "") + " kg" + diffText + (item.date ? " — " + item.date : "");
+          out += '<div class="item"><span>' + txt + '</span><button type="button" class="del-bw" data-idx="' + i + '" style="background:#e11d48;color:#fff;padding:5px 8px;">X</button></div>';
+        }
+        el.innerHTML = out;
       }
 
       function setLang(l) {
-        mem.lang = l;
+        mem.lang = l === "fr" ? "fr" : "ar";
         persist();
-        document.documentElement.lang = l;
-        document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
-        document.getElementById("arBtn").className = "lang-btn" + (l === "ar" ? " active" : "");
-        document.getElementById("frBtn").className = "lang-btn" + (l === "fr" ? " active" : "");
+        document.documentElement.lang = mem.lang;
+        document.documentElement.dir = mem.lang === "ar" ? "rtl" : "ltr";
 
-        if (l === "fr") {
+        var arBtn = document.getElementById("arBtn");
+        var frBtn = document.getElementById("frBtn");
+        if (arBtn) arBtn.className = "lang-btn" + (mem.lang === "ar" ? " active" : "");
+        if (frBtn) frBtn.className = "lang-btn" + (mem.lang === "fr" ? " active" : "");
+
+        if (mem.lang === "fr") {
           document.getElementById("startBtn").textContent = "Démarrer";
           document.getElementById("stopBtn").textContent = "Pause";
           document.getElementById("resetBtn").textContent = "Reset";
@@ -250,64 +280,113 @@
         }
       }
 
-      document.getElementById("arBtn").onclick = function () { setLang("ar"); };
-      document.getElementById("frBtn").onclick = function () { setLang("fr"); };
+      document.getElementById("arBtn").addEventListener("click", function () {
+        setLang("ar");
+      });
 
-      document.getElementById("startBtn").onclick = function () {
-        if (timer) return;
-        timer = setInterval(function () {
-          mem.sec++;
+      document.getElementById("frBtn").addEventListener("click", function () {
+        setLang("fr");
+      });
+
+      document.getElementById("startBtn").addEventListener("click", function () {
+        if (timer !== null) return;
+        timer = window.setInterval(function () {
+          mem.sec += 1;
           drawTimer();
           persist();
         }, 1000);
-      };
+      });
 
-      document.getElementById("stopBtn").onclick = function () {
-        clearInterval(timer);
-        timer = null;
+      document.getElementById("stopBtn").addEventListener("click", function () {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
         persist();
-      };
+      });
 
-      document.getElementById("resetBtn").onclick = function () {
-        clearInterval(timer);
-        timer = null;
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
         mem.sec = 0;
         drawTimer();
         persist();
-      };
+      });
 
-      document.getElementById("addExBtn").onclick = function () {
-        var name = document.getElementById("exName").value.trim();
-        var kg = document.getElementById("exKg").value.trim();
-        var reps = document.getElementById("exReps").value.trim();
+      document.getElementById("addExBtn").addEventListener("click", function () {
+        var nameEl = document.getElementById("exName");
+        var kgEl = document.getElementById("exKg");
+        var repsEl = document.getElementById("exReps");
+        var name = nameEl.value.replace(/^\s+|\s+$/g, "");
+        var kg = kgEl.value.replace(/^\s+|\s+$/g, "");
+        var reps = repsEl.value.replace(/^\s+|\s+$/g, "");
         if (!name && !kg && !reps) return;
-        mem.workouts.unshift({ name: name || "Exercise", kg: kg, reps: reps });
-        document.getElementById("exName").value = "";
-        document.getElementById("exKg").value = "";
-        document.getElementById("exReps").value = "";
+
+        mem.workouts.unshift({
+          name: name || "Exercise",
+          kg: kg,
+          reps: reps
+        });
+        nameEl.value = "";
+        kgEl.value = "";
+        repsEl.value = "";
         persist();
         drawWorkouts();
-      };
+      });
 
-      document.getElementById("exList").onclick = function (e) {
-        var idx = e.target.getAttribute("data-wi");
-        if (idx === null) return;
-        mem.workouts.splice(Number(idx), 1);
+      document.getElementById("exList").addEventListener("click", function (e) {
+        var target = e.target;
+        while (target && target !== this && !target.classList.contains("del-work")) {
+          target = target.parentNode;
+        }
+        if (!target || !target.classList || !target.classList.contains("del-work")) return;
+        var idx = parseInt(target.getAttribute("data-idx"), 10);
+        if (isNaN(idx)) return;
+        mem.workouts.splice(idx, 1);
         persist();
         drawWorkouts();
-      };
+      });
 
-      document.getElementById("addBwBtn").onclick = function () {
+      document.getElementById("addBwBtn").addEventListener("click", function () {
         var bwEl = document.getElementById("bwKg");
         var dtEl = document.getElementById("bwDate");
-        var kg = bwEl.value.trim();
+        var kg = bwEl.value.replace(/^\s+|\s+$/g, "");
         if (!kg) return;
         var date = dtEl.value || new Date().toISOString().slice(0, 10);
-        mem.weights.unshift({ kg: kg, date: date });
+        mem.weights.unshift({
+          kg: kg,
+          date: date
+        });
         bwEl.value = "";
         persist();
         drawWeights();
-      };
+      });
 
-      document.getElementById("bwList").onclick = function (e) {
-        var idx = e.target.getAttribute("data-
+      document.getElementById("bwList").addEventListener("click", function (e) {
+        var target = e.target;
+        while (target && target !== this && !target.classList.contains("del-bw")) {
+          target = target.parentNode;
+        }
+        if (!target || !target.classList || !target.classList.contains("del-bw")) return;
+        var idx = parseInt(target.getAttribute("data-idx"), 10);
+        if (isNaN(idx)) return;
+        mem.weights.splice(idx, 1);
+        persist();
+        drawWeights();
+      });
+
+      var bwDateEl = document.getElementById("bwDate");
+      if (bwDateEl && !bwDateEl.value) {
+        bwDateEl.value = new Date().toISOString().slice(0, 10);
+      }
+
+      drawTimer();
+      drawWorkouts();
+      drawWeights();
+      setLang(mem.lang);
+    });
+  </script>
+</body>
+</html>
